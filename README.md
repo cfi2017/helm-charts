@@ -47,7 +47,9 @@ for more in-depth information.
 | Chart | Description | Version | App Version |
 | ----- | ----------- | ------- | ----------- |
 | [attic](charts/attic) | A self-hosted Nix binary cache b... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: latest](https://img.shields.io/badge/app%20version-latest-brightgreen) |
+| [bulwark](charts/bulwark) | A self-hosted webmail, calendar,... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 1.2.x](https://img.shields.io/badge/app%20version-1.2.x-brightgreen) |
 | [nix-builder](charts/nix-builder) | An SSH Nix remote builder with c... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 2.2.x](https://img.shields.io/badge/app%20version-2.2.x-brightgreen) |
+| [stalwart](charts/stalwart) | All-in-one secure mail & collabo... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 1.2.x](https://img.shields.io/badge/app%20version-1.2.x-brightgreen) |
 
 ## Contributing
 

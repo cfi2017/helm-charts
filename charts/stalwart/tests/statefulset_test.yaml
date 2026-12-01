@@ -1,0 +1,123 @@
+suite: Stalwart datastore and mail listeners
+templates:
+  - statefulset.yaml
+  - configmap.yaml
+  - secret.yaml
+  - service.yaml
+  - service-headless.yaml
+  - httproute.yaml
+tests:
+  - it: stores state in the datastore volume
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /etc/stalwart
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].mountPath
+          value: /var/lib/stalwart
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].name
+          value: data
+  - it: probes the health endpoints on the mgmt port
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /healthz/ready
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.port
+          value: mgmt
+  - it: generates and reuses the admin credential secret
+    template: secret.yaml
+    asserts:
+      - exists:
+          path: stringData.recovery-admin
+      - equal:
+          path: type
+          value: Opaque
+  - it: references external credentials without creating a secret
+    set:
+      admin.existingSecret: managed-admin
+    template: secret.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: references external credentials
+    set:
+      admin.existingSecret: managed-admin
+    template: statefulset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env
+  - it: renders the datastore config
+    template: configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.json"]
+          pattern: '"@type": "RocksDb"'
+  - it: exposes the enabled mail listeners
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.ports
+          value:
+            - name: http
+              port: 443
+              targetPort: http
+            - name: imaps
+              port: 993
+              targetPort: imaps
+            - name: mgmt
+              port: 8080
+              targetPort: mgmt
+            - name: sieve
+              port: 4190
+              targetPort: sieve
+            - name: smtp
+              port: 25
+              targetPort: smtp
+            - name: smtps
+              port: 465
+              targetPort: smtps
+            - name: submission
+              port: 587
+              targetPort: submission
+  - it: creates the headless service for the StatefulSet
+    template: service-headless.yaml
+    asserts:
+      - equal:
+          path: spec.clusterIP
+          value: None
+  - it: honors single-port overrides
+    set:
+      service.ports.smtp.enabled: false
+    template: service.yaml
+    asserts:
+      - notContains:
+          path: spec.ports
+          content:
+            name: smtp
+            port: 25
+            targetPort: smtp
+      - contains:
+          path: spec.ports
+          content:
+            name: imaps
+            port: 993
+            targetPort: imaps
+  - it: leaves Gateway API optional
+    template: httproute.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: routes to the configured service port
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs: [{name: public}]
+      httpRoute.hostnames: [mail.example.com]
+    template: httproute.yaml
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 443

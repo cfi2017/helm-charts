@@ -1,0 +1,11 @@
+Stalwart all-in-one mail & collaboration server (SMTP, IMAP, JMAP).
+
+Get the generated admin credential:
+
+  kubectl get secret {{ default (printf "%s-admin" (include "stalwart.fullname" .)) .Values.admin.existingSecret }} \
+    -o jsonpath='{.data.{{ .Values.admin.secretKey }}}' | base64 -d
+
+Open the web admin through the http service port
+({{ .Values.service.ports.http.port }}) or complete first-run setup via the
+mgmt port, then delete the admin Secret. See charts/stalwart/CONFIGURATION.md
+for mail ports, TLS, and scaling notes.
