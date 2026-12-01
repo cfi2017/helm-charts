@@ -1,0 +1,77 @@
+nameOverride: ""
+fullnameOverride: ""
+image:
+  repository: ghcr.io/stalwartlabs/stalwart
+  tag: v1.2.2
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+# Existing secret with a `username:password` first-run/break-glass admin.
+# Unset STALWART_RECOVERY_ADMIN after initial setup.
+admin:
+  existingSecret: ""
+  secretKey: recovery-admin
+# Optional secret with extra STALWART_* environment variables.
+envFrom: []
+service:
+  type: ClusterIP
+  headless: true
+  # Map keyed by listener name so single ports can be overridden or
+  # disabled with --set service.ports.<name>.enabled=false.
+  ports:
+    http:
+      enabled: true
+      port: 443
+      targetPort: 8080
+    mgmt:
+      enabled: true
+      port: 8080
+      targetPort: 8080
+    smtp:
+      enabled: true
+      port: 25
+      targetPort: 25
+    smtps:
+      enabled: true
+      port: 465
+      targetPort: 465
+    submission:
+      enabled: true
+      port: 587
+      targetPort: 587
+    imaps:
+      enabled: true
+      port: 993
+      targetPort: 993
+    imap:
+      enabled: false
+      port: 143
+      targetPort: 143
+    pop3s:
+      enabled: false
+      port: 995
+      targetPort: 995
+    pop3:
+      enabled: false
+      port: 110
+      targetPort: 110
+    sieve:
+      enabled: true
+      port: 4190
+      targetPort: 4190
+persistence:
+  enabled: true
+  size: 20Gi
+  storageClass: null
+  accessModes: [ReadWriteOnce]
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []
+# Stalwart JSON datastore config mounted at /etc/stalwart/config.json.
+# Secrets belong in envFrom Secret references, not in this ConfigMap.
+config: |
+  { "@type": "RocksDb", "path": "/var/lib/stalwart" }

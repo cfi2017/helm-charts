@@ -1,0 +1,14 @@
+apiVersion: v2
+name: bulwark
+description: A self-hosted webmail, calendar, contacts, and files client for the Stalwart mail server.
+type: application
+version: 0.1.0
+appVersion: "1.22.1"
+kubeVersion: ">=1.26.0-0"
+home: https://bulwarkmail.org
+sources:
+  - https://github.com/bulwarkmail/webmail
+maintainers:
+  - name: cfi2017
+    email: info@swiss.dev
+    url: https://github.com/cfi2017
