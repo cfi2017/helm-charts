@@ -19,6 +19,64 @@ entries:
     urls:
     - https://github.com/cfi2017/helm-charts/releases/download/attic-0.1.0/attic-0.1.0.tgz
     version: 0.1.0
+  bulwark:
+  - apiVersion: v2
+    appVersion: 1.22.1
+    created: "2026-12-17T21:37:05.0970689Z"
+    description: A self-hosted webmail, calendar, contacts, and files client for the
+      Stalwart mail server.
+    digest: e73475c90c983d15d7f8fabfd96902c3dc473bafd10e023b1216e34cd869d98b
+    home: https://bulwarkmail.org
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - email: info@swiss.dev
+      name: cfi2017
+      url: https://github.com/cfi2017
+    name: bulwark
+    sources:
+    - https://github.com/bulwarkmail/webmail
+    type: application
+    urls:
+    - https://github.com/cfi2017/helm-charts/releases/download/bulwark-0.1.0/bulwark-0.1.0.tgz
+    version: 0.1.0
+  cliproxyapi:
+  - annotations:
+      artifacthub.io/links: |-
+        - name: support
+          url: https://cfi2017.github.io/helm-charts
+    apiVersion: v2
+    appVersion: v8.0.1
+    created: "2026-12-17T21:37:05.328633713Z"
+    dependencies:
+    - alias: postgresql
+      condition: postgresql.enabled
+      name: postgres
+      repository: oci://registry-1.docker.io/cloudpirates
+      version: 0.11.5
+    description: OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential
+      management, its management dashboard, and a bundled PostgreSQL database.
+    digest: de565fb28b89212f22863c18595fd19ae9353bd99b87d52dc90d8cd1783a6ea6
+    home: https://cliproxyapi.com
+    icon: https://cliproxyapi.com/favicon.ico
+    keywords:
+    - cli
+    - llm
+    - proxy
+    - openai
+    - gateway
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - email: info@swiss.dev
+      name: cfi2017
+      url: https://github.com/cfi2017
+    name: cliproxyapi
+    sources:
+    - https://github.com/sumce/CLIProxyAPI
+    - https://github.com/itsmylife44/cliproxyapi-dashboard
+    type: application
+    urls:
+    - https://github.com/cfi2017/helm-charts/releases/download/cliproxyapi-0.1.0/cliproxyapi-0.1.0.tgz
+    version: 0.1.0
   cross-seed:
   - annotations:
       artifacthub.io/links: |-
@@ -849,4 +907,24 @@ entries:
     urls:
     - https://github.com/cfi2017/helm-charts/releases/download/qbittorrent-6.13.3/qbittorrent-6.13.3.tgz
     version: 6.13.3
-generated: "2026-11-10T09:40:36.283736936Z"
+  stalwart:
+  - apiVersion: v2
+    appVersion: v1.2.2
+    created: "2026-12-17T21:37:05.57403361Z"
+    description: All-in-one secure mail & collaboration server (SMTP, IMAP, JMAP)
+      with web administration.
+    digest: d1e94180a72aaf9209036b7d1771b0ac77102b7e10c8a9263061539fcb26d4c2
+    home: https://stalw.art
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - email: info@swiss.dev
+      name: cfi2017
+      url: https://github.com/cfi2017
+    name: stalwart
+    sources:
+    - https://github.com/stalwartlabs/stalwart
+    type: application
+    urls:
+    - https://github.com/cfi2017/helm-charts/releases/download/stalwart-0.1.0/stalwart-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-12-17T21:37:05.574055833Z"
