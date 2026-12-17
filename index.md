@@ -23,6 +23,13 @@ oc apply -f https://cfi2017.github.io/helm-charts/cfi2017-charts-repo.yaml
 ```
 
 ### Available Helm charts
+#### [cliproxyapi](https://github.com/cfi2017/helm-charts/tree/main/charts/cliproxyapi) chart
+
+![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) ![App version: 8.0.x](https://img.shields.io/badge/app%20version-8.0.x-brightgreen)
+
+OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, its management dashboard, and a bundled PostgreSQL database.
+
+[<img alt="cliproxyapi" src="https://cliproxyapi.com/favicon.ico" width="128">](https://github.com/cfi2017/helm-charts/tree/main/charts/cliproxyapi)
 #### [paperless-ngx](https://github.com/cfi2017/helm-charts/tree/main/charts/paperless-ngx) chart
 
 ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) ![App version: 3.3.x](https://img.shields.io/badge/app%20version-3.3.x-brightgreen)
@@ -47,7 +54,9 @@ for more in-depth information.
 | Chart | Description | Version | App Version |
 | ----- | ----------- | ------- | ----------- |
 | [attic](https://github.com/cfi2017/helm-charts/tree/main/charts/attic) | A self-hosted Nix binary cache b... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: latest](https://img.shields.io/badge/app%20version-latest-brightgreen) |
+| [bulwark](https://github.com/cfi2017/helm-charts/tree/main/charts/bulwark) | A self-hosted webmail, calendar,... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 1.2.x](https://img.shields.io/badge/app%20version-1.2.x-brightgreen) |
 | [nix-builder](https://github.com/cfi2017/helm-charts/tree/main/charts/nix-builder) | An SSH Nix remote builder with c... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 2.2.x](https://img.shields.io/badge/app%20version-2.2.x-brightgreen) |
+| [stalwart](https://github.com/cfi2017/helm-charts/tree/main/charts/stalwart) | All-in-one secure mail & collabo... | ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) |  ![App version: 1.2.x](https://img.shields.io/badge/app%20version-1.2.x-brightgreen) |
 
 ## Contributing
 
