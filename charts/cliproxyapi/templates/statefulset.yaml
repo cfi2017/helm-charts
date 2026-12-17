@@ -54,7 +54,7 @@ spec:
             - name: INIT_SOURCE_DIR
               value: /init-auths
             - name: INIT_TARGET_DIR
-              value: /app/auths
+              value: /CLIProxyAPI/auths
           command: [sh, -c]
           args:
             - |
@@ -73,7 +73,7 @@ spec:
           {{- end }}
           volumeMounts:
             - name: auth
-              mountPath: /app/auths
+              mountPath: /CLIProxyAPI/auths
             - name: auth-init
               mountPath: /init-auths
               readOnly: true
@@ -128,10 +128,10 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
             - name: config
-              mountPath: /app/config.yaml
+              mountPath: /CLIProxyAPI/config.yaml
               subPath: config.yaml
             - name: auth
-              mountPath: /app/auths
+              mountPath: /CLIProxyAPI/auths
         {{- with .Values.extraVolumeMounts }}
         {{- toYaml . | nindent 12 }}
         {{- end }}

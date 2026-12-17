@@ -7,10 +7,7 @@ OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, it
 **Homepage:** <https://cliproxyapi.com>
 
 ## Maintainers
-
-| Name | Email | URL |
-| ---- | ------ | --- |
-| cfi2017 | <info@swiss.dev> | <https://github.com/cfi2017> |
+This chart is maintained by [cfi2017](https://github.com/cfi2017).
 
 ## Source Code
 
@@ -32,7 +29,7 @@ Kubernetes: `>=1.26.0-0`
 | affinity | object | `{}` |  |
 | auth | object | `{"existingSecret":""}` | Existing Secret with pre-obtained OAuth credential files (one secret key per file, e.g. `google-xxx-account@gmail.com.json`). Files are copied into the auth volume at pod start by the auth-import init container. |
 | clusterDomain | string | `"cluster.local"` | Cluster domain used for in-cluster service URLs. |
-| config | string | `"auth-dir: /app/auths\nremote-management:\n  allow-remote: true\n"` | Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the management password is injected from a Secret (see managementSecret). |
+| config | string | `"port: 8317\nauth-dir: /CLIProxyAPI/auths\nremote-management:\n  allow-remote: true\n"` | Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the management password is injected from a Secret (see managementSecret). |
 | dashboard.affinity | object | `{}` |  |
 | dashboard.apiUrl | string | `""` | Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated client configs (the LLM traffic always hits the gateway directly). |
 | dashboard.dashboardUrl | string | `""` | Public URL of the dashboard UI used in generated client configs. |
@@ -88,13 +85,13 @@ Kubernetes: `>=1.26.0-0`
 | image.tag | string | `"v8.0.1"` |  |
 | imagePullSecrets | list | `[]` |  |
 | initContainer.image.pullPolicy | string | `"IfNotPresent"` |  |
-| initContainer.image.repository | string | `"busybox"` |  |
-| initContainer.image.tag | string | `"1.37"` |  |
+| initContainer.image.repository | string | `"postgres"` |  |
+| initContainer.image.tag | string | `"18-alpine"` |  |
 | initContainer.resources | object | `{}` |  |
 | managementSecret | object | `{"existingSecret":"","secretKey":"management-password","value":""}` | Reference an existing Secret holding the shared management password (recommended for GitOps; skips the ExternalSecret below). |
 | managementSecret.secretKey | string | `"management-password"` | Key holding the management password in the referenced Secret. |
 | managementSecret.value | string | `""` | Fallback (NOT recommended for production): inline password rendered into a chart-managed Secret. Generate via `openssl rand -base64 24`. |
-| managementSecretExternal | object | `{"deletionPolicy":"Retain","enabled":true,"kind":"SecretStore","refreshInterval":"1h","remoteRef":{"key":"proxy/cliproxyapi","property":"management-password"},"secretName":"","store":"my-store","storeManifest":{"cluster":false,"create":false,"spec":{}}}` | External Secrets Operator: reconcile the management password Secret from a SecretStore / ClusterSecretStore backend. The default store name is a placeholder: point `store` at your own (Cluster)SecretStore, create one via `storeManifest`, or disable this and set `managementSecret.existingSecret` instead. |
+| managementSecretExternal | object | `{"deletionPolicy":"Retain","enabled":false,"kind":"SecretStore","refreshInterval":"1h","remoteRef":{"key":"proxy/cliproxyapi","property":"management-password"},"secretName":"","store":"my-store","storeManifest":{"cluster":false,"create":false,"spec":{}}}` | External Secrets Operator: reconcile the management password Secret from a SecretStore / ClusterSecretStore backend. Requires ESO with the external-secrets.io/v1beta1 CRDs installed. When disabled, the chart generates the management password locally unless `managementSecret.existingSecret` is set. |
 | managementSecretExternal.deletionPolicy | string | `"Retain"` | Deletion policy of the generated Secret. |
 | managementSecretExternal.kind | string | `"SecretStore"` | SecretStore kind (`SecretStore` or `ClusterSecretStore`). |
 | managementSecretExternal.refreshInterval | string | `"1h"` | RefreshInterval of the ExternalSecret. |
@@ -105,7 +102,7 @@ Kubernetes: `>=1.26.0-0`
 | managementSecretExternal.storeManifest.spec | object | `{}` | Spec of the store resource (provider, controller, retrySettings). |
 | nameOverride | string | `""` |  |
 | nodeSelector | object | `{}` |  |
-| persistence.accessModes[0] | string | `"ReadWriteMany"` |  |
+| persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
 | persistence.enabled | bool | `true` | Store OAuth credentials and cooldown state on a persistent volume. |
 | persistence.existingClaim | string | `""` | Use an existing PersistentVolumeClaim instead of creating one. |
 | persistence.size | string | `"1Gi"` |  |
@@ -135,5 +132,11 @@ Kubernetes: `>=1.26.0-0`
 | tolerations | list | `[]` |  |
 | updateStrategy | object | `{}` |  |
 
+## License
+
+This Helm chart is free software: you can redistribute it and/or modify it under the terms
+of the GNU Affero General Public License as published by the Free Software Foundation,
+version 3 of the License.
+
 ----------------------------------------------
-Autogenerated from chart metadata using [helm-docs v1.15.0](https://github.com/norwoodj/helm-docs/releases/v1.15.0)
+Autogenerated from chart metadata using [helm-docs](https://github.com/norwoodj/helm-docs/)

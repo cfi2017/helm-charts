@@ -51,7 +51,7 @@ reused across upgrades, or set `dashboard.jwtSecret.value`.
 ## OAuth credentials (gateway auth-dir)
 
 CLIProxyAPI stores per-provider OAuth credential JSON files in `auth-dir`
-(`/app/auths` in this chart) and refreshes tokens there at runtime. The dir
+(`/CLIProxyAPI/auths` in this chart) and refreshes tokens there at runtime. The dir
 lives on the `<release>-auth` PVC (RWX by default; switch to RWO + one replica
 or an emptyDir for ephemeral use).
 

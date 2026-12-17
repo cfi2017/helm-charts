@@ -23,6 +23,13 @@ oc apply -f https://cfi2017.github.io/helm-charts/cfi2017-charts-repo.yaml
 ```
 
 ### Available Helm charts
+#### [cliproxyapi](charts/cliproxyapi) chart
+
+![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) ![App version: 8.0.x](https://img.shields.io/badge/app%20version-8.0.x-brightgreen)
+
+OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, its management dashboard, and a bundled PostgreSQL database.
+
+[<img alt="cliproxyapi" src="https://cliproxyapi.com/favicon.ico" width="128">](charts/cliproxyapi)
 #### [paperless-ngx](charts/paperless-ngx) chart
 
 ![Version: 0.x](https://img.shields.io/badge/version-0.x-brightgreen) ![App version: 3.3.x](https://img.shields.io/badge/app%20version-3.3.x-brightgreen)

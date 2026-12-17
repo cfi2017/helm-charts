@@ -100,7 +100,7 @@ tests:
         documentIndex: 0
       - equal:
           path: spec.accessModes[0]
-          value: ReadWriteMany
+          value: ReadWriteOnce
         documentIndex: 0
       - equal:
           path: spec.accessModes[0]

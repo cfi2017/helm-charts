@@ -35,8 +35,8 @@ auth:
 
 initContainer:
   image:
-    repository: busybox
-    tag: "1.37"
+    repository: postgres
+    tag: 18-alpine
     pullPolicy: IfNotPresent
   resources: {}
     # requests:
@@ -57,12 +57,12 @@ managementSecret:
   value: ""
 
 # -- External Secrets Operator: reconcile the management password Secret
-# from a SecretStore / ClusterSecretStore backend. The default store name is
-# a placeholder: point `store` at your own (Cluster)SecretStore, create one
-# via `storeManifest`, or disable this and set
-# `managementSecret.existingSecret` instead.
+# from a SecretStore / ClusterSecretStore backend. Requires ESO with the
+# external-secrets.io/v1beta1 CRDs installed. When disabled, the chart
+# generates the management password locally unless
+# `managementSecret.existingSecret` is set.
 managementSecretExternal:
-  enabled: true
+  enabled: false
   # -- SecretStore kind (`SecretStore` or `ClusterSecretStore`).
   kind: SecretStore
   # -- Name of the (Cluster)SecretStore to read from.
@@ -107,7 +107,7 @@ persistence:
   existingClaim: ""
   size: 1Gi
   storageClass: null
-  accessModes: [ReadWriteMany]
+  accessModes: [ReadWriteOnce]
 
 httpRoute:
   enabled: false
@@ -132,7 +132,8 @@ extraObjects: []
 # -- Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the
 # management password is injected from a Secret (see managementSecret).
 config: |
-  auth-dir: /app/auths
+  port: 8317
+  auth-dir: /CLIProxyAPI/auths
   remote-management:
     allow-remote: true
 
