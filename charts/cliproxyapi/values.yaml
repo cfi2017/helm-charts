@@ -196,21 +196,26 @@ dashboard:
   envFrom: []
 
   # -- External PostgreSQL for the dashboard (use when postgresql.enabled=false
-  # or when the credentials live in your own Secret). A `url` always wins.
+  # or when the credentials live in your own Secret).
   database:
-    # -- How the `database-url` Secret key is produced:
-    # `compiled` (default): chart builds the DSN from the bundled subchart
-    #   (or from `host/port/username/password/database` below when the
-    #   subchart is disabled) into a chart-managed Secret.
+    # -- How the dashboard gets its DSN:
+    # `bundled` (default): read it from the bundled PostgreSQL subchart own
+    #   Secret (key `uri`) - no duplicate secret, no password drift.
+    # `compiled`: chart builds the DSN from host/port/username/password/
+    #   database below into a chart-managed Secret (use with
+    #   postgresql.enabled=false).
     # `existing`: read `database-url` from `existingSecret` below.
     # `inline`: inject `url` below directly into the container env.
-    dsnSource: compiled
+    dsnSource: bundled
     # -- Existing Secret with a `database-url` key (dsnSource=existing).
     existingSecret: ""
     # -- Full DSN (dsnSource=inline). Avoid in values files; prefer existing.
     url: ""
-    # -- Only used with dsnSource=compiled when the bundled PostgreSQL is
-    # disabled.
+    # -- Secret key holding the Postgres password for the
+    # wait-for-postgres init container (bundled mode reads the subchart
+    # Secret; default matches its passwordKey).
+    passwordKey: postgres-password
+    # -- Only used with dsnSource=compiled.
     host: ""
     port: 5432
     username: cliproxyapi

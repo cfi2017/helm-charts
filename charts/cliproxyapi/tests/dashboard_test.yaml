@@ -31,7 +31,7 @@ tests:
             valueFrom:
               secretKeyRef:
                 name: RELEASE-NAME-postgresql
-                key: database-url
+                key: uri
       - contains:
           path: spec.template.spec.containers[0].env
           content:

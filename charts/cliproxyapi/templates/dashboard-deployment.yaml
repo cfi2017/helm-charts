@@ -53,7 +53,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cliproxyapi.dbSecretName" . }}
-                  key: password
+                  key: {{ .Values.dashboard.database.passwordKey }}
           command: [sh, -c]
           args:
             - |
@@ -86,7 +86,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cliproxyapi.dbSecretName" . }}
-                  key: database-url
+                  key: {{ if eq .Values.dashboard.database.dsnSource "bundled" }}uri{{ else }}database-url{{ end }}
             {{- end }}
             - name: JWT_SECRET
               valueFrom:

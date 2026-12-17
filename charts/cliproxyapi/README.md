@@ -33,10 +33,11 @@ Kubernetes: `>=1.26.0-0`
 | dashboard.affinity | object | `{}` |  |
 | dashboard.apiUrl | string | `""` | Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated client configs (the LLM traffic always hits the gateway directly). |
 | dashboard.dashboardUrl | string | `""` | Public URL of the dashboard UI used in generated client configs. |
-| dashboard.database | object | `{"database":"cliproxyapi","dsnSource":"compiled","existingSecret":"","host":"","password":"","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). A `url` always wins. |
-| dashboard.database.dsnSource | string | `"compiled"` | How the `database-url` Secret key is produced: `compiled` (default): chart builds the DSN from the bundled subchart   (or from `host/port/username/password/database` below when the   subchart is disabled) into a chart-managed Secret. `existing`: read `database-url` from `existingSecret` below. `inline`: inject `url` below directly into the container env. |
+| dashboard.database | object | `{"database":"cliproxyapi","dsnSource":"bundled","existingSecret":"","host":"","password":"","passwordKey":"postgres-password","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). |
+| dashboard.database.dsnSource | string | `"bundled"` | How the dashboard gets its DSN: `bundled` (default): read it from the bundled PostgreSQL subchart own   Secret (key `uri`) - no duplicate secret, no password drift. `compiled`: chart builds the DSN from host/port/username/password/   database below into a chart-managed Secret (use with   postgresql.enabled=false). `existing`: read `database-url` from `existingSecret` below. `inline`: inject `url` below directly into the container env. |
 | dashboard.database.existingSecret | string | `""` | Existing Secret with a `database-url` key (dsnSource=existing). |
-| dashboard.database.host | string | `""` | Only used with dsnSource=compiled when the bundled PostgreSQL is disabled. |
+| dashboard.database.host | string | `""` | Only used with dsnSource=compiled. |
+| dashboard.database.passwordKey | string | `"postgres-password"` | Secret key holding the Postgres password for the wait-for-postgres init container (bundled mode reads the subchart Secret; default matches its passwordKey). |
 | dashboard.database.url | string | `""` | Full DSN (dsnSource=inline). Avoid in values files; prefer existing. |
 | dashboard.enabled | bool | `true` | Deploy the cliproxyapi-dashboard management UI. |
 | dashboard.envFrom | list | `[]` | Extra envFrom references for the dashboard container. |
