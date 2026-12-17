@@ -1,0 +1,10 @@
+Bulwark webmail client for Stalwart (JMAP).
+
+Get the generated session secret:
+
+  kubectl get secret {{ default (printf "%s-session" (include "bulwark.fullname" .)) .Values.session.existingSecret }} \
+    -o jsonpath='{.data.{{ .Values.session.secretKey }}}' | base64 -d
+
+Point JMAP_SERVER_URL (via envFrom) at your Stalwart https port and finish
+setup in the web UI on the service port. See charts/bulwark/CONFIGURATION.md
+for multi-replica and Valkey notes.

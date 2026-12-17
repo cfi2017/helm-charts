@@ -1,0 +1,69 @@
+suite: gateway services, dashboard service, and service accounts
+templates:
+  - service.yaml
+  - dashboard-service.yaml
+  - service-headless.yaml
+  - serviceaccount.yaml
+tests:
+  - it: exposes the gateway port only
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.ports
+          value:
+            - name: http
+              port: 8317
+              targetPort: 8317
+      - notExists:
+          path: spec.sessionAffinity
+  - it: sets session affinity when configured
+    template: service.yaml
+    set:
+      service.sessionAffinity: ClientIP
+    asserts:
+      - equal:
+          path: spec.sessionAffinity
+          value: ClientIP
+  - it: renders the dashboard service
+    template: dashboard-service.yaml
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 3000
+      - equal:
+          path: spec.ports[0].targetPort
+          value: 3000
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: dashboard
+  - it: renders no dashboard service when the dashboard is disabled
+    template: dashboard-service.yaml
+    set:
+      dashboard.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: creates the headless service
+    template: service-headless.yaml
+    asserts:
+      - equal:
+          path: spec.clusterIP
+          value: None
+  - it: does not select dashboard pods in the gateway services
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: gateway
+  - it: pins the headless gateway service to gateway pods
+    template: service-headless.yaml
+    asserts:
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: gateway
+  - it: creates a dedicated service account without token automount
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: automountServiceAccountToken
+          value: false

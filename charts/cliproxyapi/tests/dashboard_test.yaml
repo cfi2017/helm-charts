@@ -1,0 +1,175 @@
+suite: dashboard deployment, service account, storage, and routing
+templates:
+  - dashboard-deployment.yaml
+  - dashboard-serviceaccount.yaml
+  - pvc.yaml
+  - httproute.yaml
+  - dashboard-secret.yaml
+  - pg-secret.yaml
+  - configmap.yaml
+tests:
+  - it: renders no dashboard workload when the dashboard is disabled
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: wires the dashboard to the gateway management endpoint and bundled database
+    template: dashboard-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLIPROXYAPI_MANAGEMENT_URL
+            value: http://RELEASE-NAME-cliproxyapi.NAMESPACE.svc.cluster.local:8317/v0/management
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MANAGEMENT_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-cliproxyapi-management
+                key: management-password
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-postgresql
+                key: uri
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-cliproxyapi-dashboard
+                key: jwt-secret
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NODE_ENV
+            value: production
+  - it: probes the dashboard health endpoint
+    template: dashboard-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/health
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /api/health
+  - it: waits for postgres before starting the dashboard
+    template: dashboard-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-postgres
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].args[0]
+          pattern: "pg_isready"
+  - it: skips the wait container when the dsn is injected inline
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.database.dsnSource: inline
+      dashboard.database.url: postgresql://u:p@db.internal:5432/db
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+  - it: waits on the configured external database in compiled mode
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.database.dsnSource: compiled
+      dashboard.database.host: pg.internal
+      dashboard.database.password: secret123
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].env[0].value
+          value: pg.internal
+      - equal:
+          path: spec.template.spec.initContainers[0].env[3].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-cliproxyapi-db
+      - equal:
+          path: spec.template.spec.initContainers[0].env[3].valueFrom.secretKeyRef.key
+          value: password
+  - it: runs the dashboard as the image's non-root user
+    template: dashboard-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1001
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 1001
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+  - it: mounts the backups volume
+    template: dashboard-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: backups
+            mountPath: /app/backups
+  - it: creates the dashboard service account
+    template: dashboard-serviceaccount.yaml
+    asserts:
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+  - it: renders auth and backups PVCs
+    template: pvc.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.resources.requests.storage
+          value: 1Gi
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes[0]
+          value: ReadWriteOnce
+        documentIndex: 0
+      - equal:
+          path: spec.accessModes[0]
+          value: ReadWriteOnce
+        documentIndex: 1
+  - it: leaves Gateway API routes disabled by default
+    template: httproute.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: routes gateway and dashboard on separate hostnames
+    template: httproute.yaml
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs: [{name: public}]
+      httpRoute.hostnames: [api.example.com]
+      httpRoute.dashboard.enabled: true
+      httpRoute.dashboard.hostnames: [dash.example.com]
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 8317
+        documentIndex: 0
+      - equal:
+          path: spec.hostnames[0]
+          value: api.example.com
+        documentIndex: 0
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 3000
+        documentIndex: 1
+      - equal:
+          path: spec.hostnames[0]
+          value: dash.example.com
+        documentIndex: 1
+      - equal:
+          path: spec.parentRefs[0].name
+          value: public
+        documentIndex: 1

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: stalwart
+description: All-in-one secure mail & collaboration server (SMTP, IMAP, JMAP) with web administration.
+type: application
+version: 0.1.0
+appVersion: "v1.2.2"
+kubeVersion: ">=1.26.0-0"
+home: https://stalw.art
+sources:
+  - https://github.com/stalwartlabs/stalwart
+maintainers:
+  - name: cfi2017
+    email: info@swiss.dev
+    url: https://github.com/cfi2017

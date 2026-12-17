@@ -1,0 +1,83 @@
+suite: Bulwark webmail deployment
+templates:
+  - deployment.yaml
+  - secret.yaml
+  - pvc.yaml
+  - httproute.yaml
+tests:
+  - it: listens on the web port with file-backed state
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 3000
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /app/data
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1001
+  - it: probes the health endpoints
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/health/ready
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /api/health/live
+  - it: generates and reuses the session secret
+    template: secret.yaml
+    asserts:
+      - exists:
+          path: stringData.SESSION_SECRET
+      - equal:
+          path: type
+          value: Opaque
+  - it: references external credentials without creating a secret
+    set:
+      session.existingSecret: managed-session
+    template: secret.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: references external credentials
+    set:
+      session.existingSecret: managed-session
+    template: deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].env[1]
+  - it: reuses an existing claim
+    set:
+      persistence.existingClaim: webmail-data
+    template: pvc.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: supports ephemeral storage explicitly
+    set:
+      persistence.enabled: false
+    template: deployment.yaml
+    asserts:
+      - exists:
+          path: spec.template.spec.volumes[0].emptyDir
+  - it: leaves Gateway API optional
+    template: httproute.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: routes to the configured service port
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs: [{name: public}]
+      httpRoute.hostnames: [mail.example.com]
+      service.port: 3000
+    template: httproute.yaml
+    asserts:
+      - equal:
+          path: spec.rules[0].backendRefs[0].port
+          value: 3000

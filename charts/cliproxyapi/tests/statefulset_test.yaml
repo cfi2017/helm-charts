@@ -1,0 +1,100 @@
+suite: gateway StatefulSet
+templates:
+  - statefulset.yaml
+  - configmap.yaml
+  - secret.yaml
+  - pg-secret.yaml
+tests:
+  - it: mounts config and auth volumes
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /CLIProxyAPI/config.yaml
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+          value: config.yaml
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].mountPath
+          value: /CLIProxyAPI/auths
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[1].name
+          value: auth
+  - it: probes the unauthenticated health endpoint
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /healthz
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.port
+          value: 8317
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /healthz
+  - it: injects the management password from the referenced secret
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: MANAGEMENT_PASSWORD
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-cliproxyapi-management
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.key
+          value: management-password
+  - it: runs as a fixed non-root user with a hardened security context
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 2000
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 2000
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+  - it: stores auth credentials on a persistent volume claim
+    template: statefulset.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: auth
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-cliproxyapi-auth
+  - it: references an existing claim when persistence uses one
+    template: statefulset.yaml
+    set:
+      persistence.existingClaim: my-auth-claim
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: auth
+            persistentVolumeClaim:
+              claimName: my-auth-claim
+  - it: imports OAuth credential files from a secret via an init container
+    template: statefulset.yaml
+    set:
+      auth.existingSecret: my-auth-files
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: auth-import
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: auth
+            mountPath: /CLIProxyAPI/auths
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: auth-init
+            secret:
+              secretName: my-auth-files
