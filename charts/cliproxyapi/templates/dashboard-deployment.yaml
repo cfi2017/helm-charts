@@ -57,8 +57,14 @@ spec:
           command: [sh, -c]
           args:
             - |
+              i=0
               until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER"; do
-                echo "waiting for postgres at $PGHOST:$PGPORT" >&2
+                i=$((i + 1))
+                if [ "$i" -ge 60 ]; then
+                  echo "postgres at $PGHOST:$PGPORT not reachable after $i attempts, giving up" >&2
+                  exit 1
+                fi
+                echo "waiting for postgres at $PGHOST:$PGPORT ($i/60)" >&2
                 sleep 2
               done
               echo "postgres is ready"
