@@ -271,7 +271,7 @@ postgresql:
     postgresqlEffectiveCacheSize: 384MB
   image:
     # -- Pin the bundled PostgreSQL image by digest.
-    tag: "18.0@sha256:6f3e42ad37decc037c508dd405f5941c6dfa7d21f21a7237a43bde9def1e295e"
+    tag: "18.7@sha256:7b85bf2b98fb1381966cd4ac59b82ac3a23280a76550c77be7e446a20a816394"
   service:
     # -- Port of the bundled PostgreSQL Service; used for the compiled DSN.
     port: 5432

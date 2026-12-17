@@ -114,7 +114,7 @@ Kubernetes: `>=1.26.0-0`
 | postgresql.config | object | `{"postgresqlEffectiveCacheSize":"384MB","postgresqlMaxConnections":100,"postgresqlSharedBuffers":"128MB"}` | PostgreSQL settings applied to the bundled subchart. |
 | postgresql.enabled | bool | `true` | Deploy the bundled CloudPirates PostgreSQL for the dashboard. |
 | postgresql.fullnameOverride | string | `""` |  |
-| postgresql.image.tag | string | `"18.0@sha256:6f3e42ad37decc037c508dd405f5941c6dfa7d21f21a7237a43bde9def1e295e"` | Pin the bundled PostgreSQL image by digest. |
+| postgresql.image.tag | string | `"18.7@sha256:7b85bf2b98fb1381966cd4ac59b82ac3a23280a76550c77be7e446a20a816394"` | Pin the bundled PostgreSQL image by digest. |
 | postgresql.metrics.enabled | bool | `false` |  |
 | postgresql.metrics.serviceMonitor.enabled | bool | `false` |  |
 | postgresql.nameOverride | string | `""` |  |
