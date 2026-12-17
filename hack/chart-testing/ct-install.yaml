@@ -8,3 +8,6 @@ chart-repos:
 excluded-charts:
   - common
   - argoconfig
+# Give multi-component charts (database + app + dashboard) time to pull
+# images and become ready on a fresh kind node.
+helm-extra-args: "--timeout 15m"
