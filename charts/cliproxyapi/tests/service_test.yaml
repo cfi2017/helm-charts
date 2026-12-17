@@ -16,9 +16,16 @@ tests:
             - name: http
               port: 8317
               targetPort: 8317
+      - notExists:
+          path: spec.sessionAffinity
+  - it: sets session affinity when configured
+    template: service.yaml
+    set:
+      service.sessionAffinity: ClientIP
+    asserts:
       - equal:
           path: spec.sessionAffinity
-          value: None
+          value: ClientIP
   - it: honors a single-port disable
     set:
       service.ports.dashboard.enabled: false

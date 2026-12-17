@@ -6,7 +6,9 @@ metadata:
     {{- include "cliproxyapi.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
-  sessionAffinity: {{ .Values.service.sessionAffinity }}
+  {{- with .Values.service.sessionAffinity }}
+  sessionAffinity: {{ . }}
+  {{- end }}
   ports:
     {{- range $name, $port := .Values.service.ports }}
     {{- if $port.enabled }}

@@ -124,7 +124,7 @@ Kubernetes: `>=1.26.0-0`
 | replicas | int | `1` |  |
 | resources | object | `{}` |  |
 | service.ports | object | `{"dashboard":{"enabled":true,"port":3000,"targetPort":3000},"http":{"enabled":true,"port":8317,"targetPort":8317}}` | Map keyed by port name so single ports can be overridden or disabled with --set service.ports.<name>.enabled=false. |
-| service.sessionAffinity | string | `"None"` | Service session affinity for the gateway (None / ClientIP). |
+| service.sessionAffinity | string | `""` | Service session affinity for the gateway. Empty (default) means no affinity; set ClientIP to keep provider-sticky sessions on one pod. |
 | service.type | string | `"ClusterIP"` |  |
 | serviceAccount.annotations | object | `{}` |  |
 | serviceAccount.automountServiceAccountToken | bool | `false` |  |

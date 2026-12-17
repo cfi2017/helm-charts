@@ -86,8 +86,9 @@ managementSecretExternal:
 
 service:
   type: ClusterIP
-  # -- Service session affinity for the gateway (None / ClientIP).
-  sessionAffinity: None
+  # -- Service session affinity for the gateway. Empty (default) means no
+  # affinity; set ClientIP to keep provider-sticky sessions on one pod.
+  sessionAffinity: ""
   # -- Map keyed by port name so single ports can be overridden or disabled
   # with --set service.ports.<name>.enabled=false.
   ports:
