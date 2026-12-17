@@ -27,18 +27,22 @@ Kubernetes: `>=1.26.0-0`
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` |  |
-| auth | object | `{"existingSecret":""}` | Existing Secret with pre-obtained OAuth credential files (one secret key per file, e.g. `google-xxx-account@gmail.com.json`). Files are copied into the auth volume at pod start by the auth-import init container. |
+| auth | object | `{"existingSecret":""}` | Existing Secret with pre-obtained OAuth credential files. Each secret key must be the exact credential file name (e.g. `google-xxx-account@gmail.com.json`); files are copied into the auth volume at pod start by the auth-import init container. |
 | clusterDomain | string | `"cluster.local"` | Cluster domain used for in-cluster service URLs. |
 | config | string | `"port: 8317\nauth-dir: /CLIProxyAPI/auths\nremote-management:\n  allow-remote: true\n"` | Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the management password is injected from a Secret (see managementSecret). |
 | dashboard.affinity | object | `{}` |  |
 | dashboard.apiUrl | string | `""` | Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated client configs (the LLM traffic always hits the gateway directly). |
 | dashboard.dashboardUrl | string | `""` | Public URL of the dashboard UI used in generated client configs. |
 | dashboard.database | object | `{"database":"cliproxyapi","dsnSource":"bundled","existingSecret":"","host":"","password":"","passwordKey":"postgres-password","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). |
-| dashboard.database.dsnSource | string | `"bundled"` | How the dashboard gets its DSN: `bundled` (default): read it from the bundled PostgreSQL subchart own   Secret (key `uri`) - no duplicate secret, no password drift. `compiled`: chart builds the DSN from host/port/username/password/   database below into a chart-managed Secret (use with   postgresql.enabled=false). `existing`: read `database-url` from `existingSecret` below. `inline`: inject `url` below directly into the container env. |
+| dashboard.database.database | string | `"cliproxyapi"` | Postgres database name; only used with dsnSource=compiled. |
+| dashboard.database.dsnSource | string | `"bundled"` | How the dashboard gets its DSN: `bundled` (default): read it from the bundled PostgreSQL subchart own   Secret (key `uri`) - no duplicate secret, no password drift. `compiled`: chart builds the DSN from host/port/username/password/   database below into a chart-managed Secret. `existing`: read the DSN from key `database-url` of `existingSecret`   below; also set `host` so the init container can wait for it. `inline`: inject `url` below directly into the container env. |
 | dashboard.database.existingSecret | string | `""` | Existing Secret with a `database-url` key (dsnSource=existing). |
-| dashboard.database.host | string | `""` | Only used with dsnSource=compiled. |
-| dashboard.database.passwordKey | string | `"postgres-password"` | Secret key holding the Postgres password for the wait-for-postgres init container (bundled mode reads the subchart Secret; default matches its passwordKey). |
+| dashboard.database.host | string | `""` | Postgres host for the wait-for-postgres init container and the compiled DSN (used with dsnSource=compiled and dsnSource=existing). |
+| dashboard.database.password | string | `""` | Postgres password; only used with dsnSource=compiled. |
+| dashboard.database.passwordKey | string | `"postgres-password"` | Secret key holding the Postgres password for the wait-for-postgres init container (bundled reads the subchart Secret, compiled reads the chart-managed one; with dsnSource=existing this key must exist in existingSecret). |
+| dashboard.database.port | int | `5432` | Postgres port; only used with dsnSource=compiled. |
 | dashboard.database.url | string | `""` | Full DSN (dsnSource=inline). Avoid in values files; prefer existing. |
+| dashboard.database.username | string | `"cliproxyapi"` | Postgres username; only used with dsnSource=compiled. |
 | dashboard.enabled | bool | `true` | Deploy the cliproxyapi-dashboard management UI. |
 | dashboard.envFrom | list | `[]` | Extra envFrom references for the dashboard container. |
 | dashboard.extraEnv | list | `[]` | Extra environment variables for the dashboard container. |
@@ -58,6 +62,10 @@ Kubernetes: `>=1.26.0-0`
 | dashboard.persistence.storageClass | string | `nil` |  |
 | dashboard.replicaCount | int | `1` |  |
 | dashboard.resources | object | `{}` |  |
+| dashboard.service.port | int | `3000` | Service port of the dashboard; HTTPRoute and NOTES reference it. |
+| dashboard.service.sessionAffinity | string | `""` | Service session affinity for the dashboard. Empty (default) means no affinity. |
+| dashboard.service.targetPort | int | `3000` |  |
+| dashboard.service.type | string | `"ClusterIP"` | Service type of the dashboard. |
 | dashboard.serviceAccount.annotations | object | `{}` |  |
 | dashboard.serviceAccount.automountServiceAccountToken | bool | `false` |  |
 | dashboard.serviceAccount.create | bool | `true` | Create a dedicated ServiceAccount for the dashboard pods. |
@@ -123,7 +131,7 @@ Kubernetes: `>=1.26.0-0`
 | postgresql.service.port | int | `5432` | Port of the bundled PostgreSQL Service; used for the compiled DSN. |
 | replicas | int | `1` |  |
 | resources | object | `{}` |  |
-| service.ports | object | `{"dashboard":{"enabled":true,"port":3000,"targetPort":3000},"http":{"enabled":true,"port":8317,"targetPort":8317}}` | Map keyed by port name so single ports can be overridden or disabled with --set service.ports.<name>.enabled=false. |
+| service.ports | object | `{"http":{"enabled":true,"port":8317,"targetPort":8317}}` | Map keyed by port name so single ports can be overridden or disabled with --set service.ports.<name>.enabled=false. |
 | service.sessionAffinity | string | `""` | Service session affinity for the gateway. Empty (default) means no affinity; set ClientIP to keep provider-sticky sessions on one pod. |
 | service.type | string | `"ClusterIP"` |  |
 | serviceAccount.annotations | object | `{}` |  |

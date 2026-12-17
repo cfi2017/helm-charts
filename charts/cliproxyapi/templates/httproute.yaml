@@ -37,6 +37,6 @@ spec:
   {{- end }}
   rules:
     - backendRefs:
-        - name: {{ include "cliproxyapi.fullname" . }}
-          port: {{ include "cliproxyapi.servicePort" (dict "name" "dashboard" "ctx" $) }}
+        - name: {{ include "cliproxyapi.fullname" . }}-dashboard
+          port: {{ .Values.dashboard.service.port }}
 {{- end }}

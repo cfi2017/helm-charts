@@ -18,17 +18,21 @@ setup wizard and stored in PostgreSQL.
 
 ## Supplying the management key
 
-Three mutually compatible modes (checked in this order):
+Three mutually exclusive modes (checked in this order):
 
-1. `managementSecret.value` - inline. Chart writes it into `<release>-dashboard`
-   (dev/test only; it lands in values and rendered manifests).
-2. `managementSecretExternal.enabled=true` (default) - External Secrets
-   Operator reconciles `<release>-management` from your store. Configure the
-   backend with `managementSecretExternal.remoteRef` and `store`; create the
-   store itself with `storeManifest` or bring your own.
-3. `managementSecret.existingSecret` - a Secret you manage (sealed secrets,
-   SOPS, Argo CD, Vault agent). When this is set, set
+1. `managementSecret.existingSecret` (recommended for GitOps) - a Secret you
+   manage (sealed secrets, SOPS, Argo CD, Vault agent). Both workloads read
+   key `managementSecret.secretKey` from it. When this is set, set
    `managementSecretExternal.enabled=false` so no ExternalSecret is created.
+2. `managementSecretExternal.enabled=true` - External Secrets Operator
+   reconciles `<release>-management` from your store. Configure the
+   backend with `managementSecretExternal.remoteRef` and `store`; create the
+   store itself with `storeManifest` or bring your own. Rename the target
+   Secret with `managementSecretExternal.secretName` if needed.
+3. `managementSecret.value` - inline (dev/test only; it lands in values and
+   rendered manifests). The chart writes it into `<release>-management`.
+   With none of the three set, the chart generates a random password into
+   `<release>-management` and keeps it stable across upgrades.
 
 ```sh
 # External Secrets with a namespaced SecretStore
@@ -80,23 +84,29 @@ httpRoute:
     hostnames: [dash.example.com]
 ```
 
-The gateway route targets `service.ports.http`, the dashboard route
-`service.ports.dashboard`. Both fail fast at render time when the referenced
-port is disabled. Expose the LLM API only to trusted networks: the gateway's
+The gateway route targets `service.ports.http`; the dashboard route targets
+the dedicated dashboard Service (`dashboard.service.port`). The gateway
+route fails fast at render time when its port is disabled. Expose the LLM
+API only to trusted networks: the gateway's
 `/v1/*` endpoints authenticate with the `api-keys` you configure, while
 `/healthz` is unauthenticated by design.
 
 ## Database
 
 The dashboard needs PostgreSQL. By default the bundled
-CloudPirates PostgreSQL (`postgresql.enabled=true`) is used; the chart
-compiles a `postgresql://...?sslmode=disable` DSN from the subchart Secret
-into `<release>-postgresql` (key `database-url`), password included.
+CloudPirates PostgreSQL (`postgresql.enabled=true`) is used and the
+dashboard reads the ready-made DSN (key `uri`) straight from the
+subchart's own `<release>-postgresql` Secret - no duplicate secret, no
+password drift. A wait-for-postgres init container gates the dashboard
+until the database accepts connections.
 
-Bring your own database with `postgresql.enabled=false` plus either
-`dashboard.database.url` / `dashboard.database.existingSecret` (a Secret with
-a `database-url` key), or `dashboard.database.{host,port,username,password,database}`
-for a chart-rendered DSN. The dashboard runs its own Prisma migrations at
+Bring your own database with `postgresql.enabled=false` and
+`dashboard.database.dsnSource=compiled` (the chart renders the DSN from
+`host/port/username/password/database` into `<release>-db`),
+`dsnSource=existing` (reads `database-url` from your Secret; set `host`
+too so the init container can wait for the database), or `dsnSource=inline`
+(the DSN is injected directly into the container env; no init container).
+The dashboard runs its own Prisma migrations at
 startup behind a Postgres advisory lock, so no init job is needed.
 
 ## Scaling and upgrades

@@ -20,6 +20,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
         {{- include "cliproxyapi.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ include "cliproxyapi.serviceAccountName" . }}

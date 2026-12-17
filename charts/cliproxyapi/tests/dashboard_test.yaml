@@ -4,10 +4,17 @@ templates:
   - dashboard-serviceaccount.yaml
   - pvc.yaml
   - httproute.yaml
-  - secret.yaml
+  - dashboard-secret.yaml
   - pg-secret.yaml
   - configmap.yaml
 tests:
+  - it: renders no dashboard workload when the dashboard is disabled
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
   - it: wires the dashboard to the gateway management endpoint and bundled database
     template: dashboard-deployment.yaml
     asserts:
@@ -63,6 +70,30 @@ tests:
       - matchRegex:
           path: spec.template.spec.initContainers[0].args[0]
           pattern: "pg_isready"
+  - it: skips the wait container when the dsn is injected inline
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.database.dsnSource: inline
+      dashboard.database.url: postgresql://u:p@db.internal:5432/db
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+  - it: waits on the configured external database in compiled mode
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.database.dsnSource: compiled
+      dashboard.database.host: pg.internal
+      dashboard.database.password: secret123
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].env[0].value
+          value: pg.internal
+      - equal:
+          path: spec.template.spec.initContainers[0].env[3].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-cliproxyapi-db
+      - equal:
+          path: spec.template.spec.initContainers[0].env[3].valueFrom.secretKeyRef.key
+          value: password
   - it: runs the dashboard as the image's non-root user
     template: dashboard-deployment.yaml
     asserts:
@@ -142,15 +173,3 @@ tests:
           path: spec.parentRefs[0].name
           value: public
         documentIndex: 1
-  - it: fails the dashboard route when its service port is disabled
-    template: httproute.yaml
-    set:
-      httpRoute.enabled: true
-      httpRoute.parentRefs: [{name: public}]
-      httpRoute.hostnames: [api.example.com]
-      httpRoute.dashboard.enabled: true
-      httpRoute.dashboard.hostnames: [dash.example.com]
-      service.ports.dashboard.enabled: false
-    asserts:
-      - failedTemplate:
-          errorMessage: "service.ports.dashboard is disabled but referenced by a template"

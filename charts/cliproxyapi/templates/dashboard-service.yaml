@@ -1,0 +1,19 @@
+{{- if .Values.dashboard.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cliproxyapi.fullname" . }}-dashboard
+  labels:
+    {{- include "cliproxyapi.dashboardLabels" . | nindent 4 }}
+spec:
+  type: {{ .Values.dashboard.service.type }}
+  {{- with .Values.dashboard.service.sessionAffinity }}
+  sessionAffinity: {{ . }}
+  {{- end }}
+  ports:
+    - name: dashboard
+      port: {{ .Values.dashboard.service.port }}
+      targetPort: {{ .Values.dashboard.service.targetPort }}
+  selector:
+    {{- include "cliproxyapi.dashboardSelectorLabels" . | nindent 4 }}
+{{- end }}

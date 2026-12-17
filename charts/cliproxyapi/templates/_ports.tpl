@@ -1,6 +1,6 @@
 {{/*
-Return the target port for the dashboard's backend reference. The chart's
-single Service exposes both gateway and dashboard ports keyed by service name.
+Return the target port for a gateway backend reference. Reads
+service.ports.<name> and fails fast when that port is disabled.
 */}}
 {{- define "cliproxyapi.servicePort" -}}
 {{- $ports := .ctx.Values.service.ports -}}
