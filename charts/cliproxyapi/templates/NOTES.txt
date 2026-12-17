@@ -1,0 +1,35 @@
+CLIProxyAPI gateway (OpenAI-compatible LLM proxy){{- if .Values.dashboard.enabled }} + cliproxyapi-dashboard{{- end }}.
+
+Gateway service
+  {{ include "cliproxyapi.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.service.ports.http.port }}
+
+{{- if .Values.dashboard.enabled }}
+
+Dashboard
+  {{- if and .Values.httpRoute.enabled .Values.httpRoute.dashboard.enabled }}
+  {{- if .Values.httpRoute.dashboard.hostnames }}
+  https://{{ index .Values.httpRoute.dashboard.hostnames 0 }} (via Gateway API)
+  {{- end }}
+  {{- else }}
+  {{ include "cliproxyapi.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ include "cliproxyapi.servicePort" (dict "name" "dashboard" "ctx" $) }}
+  {{- end }}
+
+  Sign in at /setup on first use. The management key is the SAME secret used
+  by the gateway itself:
+
+{{- if .Values.managementSecret.value }}
+  kubectl get secret {{ include "cliproxyapi.dashboardSecretName" . }} \
+    -o jsonpath='{.data.{{ .Values.managementSecret.secretKey }}}' | base64 -d
+{{- else if or .Values.managementSecretExternal.enabled .Values.managementSecret.existingSecret }}
+  kubectl get secret {{ include "cliproxyapi.managementSecretName" . }} \
+    -o jsonpath='{.data.{{ .Values.managementSecret.secretKey }}}' | base64 -d
+{{- end }}
+{{- end }}
+
+Gateway health endpoint (for probes or smoke tests):
+  kubectl run curl --rm -it --image=curlimages/curl --restart=Never -- \
+    curl -s http://{{ include "cliproxyapi.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.service.ports.http.port }}/healthz
+
+The gateway stores OAuth credential files on the '{{ include "cliproxyapi.fullname" . }}-auth'
+persistent volume. Run `--login` flows or import credentials as described in
+CONFIGURATION.md.

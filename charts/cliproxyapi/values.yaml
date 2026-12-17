@@ -1,0 +1,275 @@
+---
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Cluster domain used for in-cluster service URLs.
+clusterDomain: cluster.local
+
+image:
+  repository: eceasy/cli-proxy-api
+  tag: v8.0.1
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Number of gateway replicas. All replicas share the auth volume (OAuth
+# credentials), which therefore must be ReadWriteMany unless replicas is 1
+# (or persistence is disabled and pods get throwaway emptyDir storage).
+replicas: 1
+
+# Strategy to use for replacing existing pods.
+updateStrategy: {}
+#  type: RollingUpdate
+
+serviceAccount:
+  # -- Create a dedicated ServiceAccount for the gateway pods.
+  create: true
+  annotations: {}
+  name: ""
+  automountServiceAccountToken: false
+
+# -- Existing Secret with pre-obtained OAuth credential files (one secret key
+# per file, e.g. `google-xxx-account@gmail.com.json`). Files are copied into
+# the auth volume at pod start by the auth-import init container.
+auth:
+  existingSecret: ""
+
+initContainer:
+  image:
+    repository: busybox
+    tag: "1.37"
+    pullPolicy: IfNotPresent
+  resources: {}
+    # requests:
+    #   cpu: 10m
+    #   memory: 16Mi
+    # limits:
+    #   cpu: 100m
+    #   memory: 64Mi
+
+# -- Reference an existing Secret holding the shared management password
+# (recommended for GitOps; skips the ExternalSecret below).
+managementSecret:
+  existingSecret: ""
+  # -- Key holding the management password in the referenced Secret.
+  secretKey: management-password
+  # -- Fallback (NOT recommended for production): inline password rendered
+  # into a chart-managed Secret. Generate via `openssl rand -base64 24`.
+  value: ""
+
+# -- External Secrets Operator: reconcile the management password Secret
+# from a SecretStore / ClusterSecretStore backend. The default store name is
+# a placeholder: point `store` at your own (Cluster)SecretStore, create one
+# via `storeManifest`, or disable this and set
+# `managementSecret.existingSecret` instead.
+managementSecretExternal:
+  enabled: true
+  # -- SecretStore kind (`SecretStore` or `ClusterSecretStore`).
+  kind: SecretStore
+  # -- Name of the (Cluster)SecretStore to read from.
+  store: my-store
+  # -- RefreshInterval of the ExternalSecret.
+  refreshInterval: 1h
+  # -- Deletion policy of the generated Secret.
+  deletionPolicy: Retain
+  remoteRef:
+    key: proxy/cliproxyapi
+    property: management-password
+  # -- Optional name for the generated Secret; defaults to a chart-managed name.
+  secretName: ""
+  # -- Create a (Cluster)SecretStore manifest from storeManifest.spec.
+  storeManifest:
+    create: false
+    # -- Create a cluster-scoped ClusterSecretStore instead of SecretStore.
+    cluster: false
+    # -- Spec of the store resource (provider, controller, retrySettings).
+    spec: {}
+
+service:
+  type: ClusterIP
+  # -- Service session affinity for the gateway (None / ClientIP).
+  sessionAffinity: None
+  # -- Map keyed by port name so single ports can be overridden or disabled
+  # with --set service.ports.<name>.enabled=false.
+  ports:
+    http:
+      enabled: true
+      port: 8317
+      targetPort: 8317
+    dashboard:
+      enabled: true
+      port: 3000
+      targetPort: 3000
+
+persistence:
+  # -- Store OAuth credentials and cooldown state on a persistent volume.
+  enabled: true
+  # -- Use an existing PersistentVolumeClaim instead of creating one.
+  existingClaim: ""
+  size: 1Gi
+  storageClass: null
+  accessModes: [ReadWriteMany]
+
+httpRoute:
+  enabled: false
+  # -- HTTPRoute parentRefs (Gateway).
+  parentRefs: []
+  # -- HTTPRoute hostnames.
+  hostnames: []
+  # -- Extra HTTPRoute rules appended after the default routes.
+  extraRules: []
+  dashboard:
+    # -- Route the dashboard UI on the same Gateway (typically /app subpath
+    # or a separate hostname).
+    enabled: false
+    hostnames: []
+    parentRefs: []
+
+# -- Extra objects to deploy with the release (e.g. additional HTTPRoutes,
+# NetworkPolicies). Each item is a manifest object; its fields may use Helm
+# templates (rendered with tpl against the root context).
+extraObjects: []
+
+# -- Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the
+# management password is injected from a Secret (see managementSecret).
+config: |
+  auth-dir: /app/auths
+  remote-management:
+    allow-remote: true
+
+# -- Extra CLI flags passed to the CLIProxyAPI process.
+extraArgs: []
+# -- Extra environment variables for the gateway container.
+extraEnv: []
+# -- Extra envFrom references for the gateway container.
+envFrom: []
+# -- Extra volumes for the gateway pod.
+extraVolumes: []
+# -- Extra volume mounts for the gateway container.
+extraVolumeMounts: []
+# -- Extra containers for the gateway pod (e.g. exporters).
+extraContainers: []
+# -- Extra initContainers for the gateway pod.
+extraInitContainers: []
+
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+dashboard:
+  # -- Deploy the cliproxyapi-dashboard management UI.
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/itsmylife44/cliproxyapi-dashboard/dashboard
+    tag: 0.1.95
+    pullPolicy: IfNotPresent
+  updateStrategy: {}
+
+  serviceAccount:
+    # -- Create a dedicated ServiceAccount for the dashboard pods.
+    create: true
+    annotations: {}
+    name: ""
+    automountServiceAccountToken: false
+
+  # -- Public URL of the dashboard UI used in generated client configs.
+  dashboardUrl: ""
+  # -- Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated
+  # client configs (the LLM traffic always hits the gateway directly).
+  apiUrl: ""
+
+  # -- Timezone passed to the dashboard container.
+  timezone: UTC
+  # -- Log level of the dashboard (pino: fatal/error/warn/info/debug/trace).
+  logLevel: info
+
+  # -- Explicit dashboard JWT signing key. If empty, a random 48-char key is
+  # generated on first install and reused across upgrades.
+  jwtSecret:
+    value: ""
+
+  # -- Extra environment variables for the dashboard container.
+  extraEnv: []
+  # -- Extra envFrom references for the dashboard container.
+  envFrom: []
+
+  # -- External PostgreSQL for the dashboard (use when postgresql.enabled=false
+  # or when the credentials live in your own Secret). A `url` always wins.
+  database:
+    # -- How the `database-url` Secret key is produced:
+    # `compiled` (default): chart builds the DSN from the bundled subchart
+    #   (or from `host/port/username/password/database` below when the
+    #   subchart is disabled) into a chart-managed Secret.
+    # `existing`: read `database-url` from `existingSecret` below.
+    # `inline`: inject `url` below directly into the container env.
+    dsnSource: compiled
+    # -- Existing Secret with a `database-url` key (dsnSource=existing).
+    existingSecret: ""
+    # -- Full DSN (dsnSource=inline). Avoid in values files; prefer existing.
+    url: ""
+    # -- Only used with dsnSource=compiled when the bundled PostgreSQL is
+    # disabled.
+    host: ""
+    port: 5432
+    username: cliproxyapi
+    password: ""
+    database: cliproxyapi
+
+  # -- Extra volumes for the dashboard pod.
+  extraVolumes: []
+  # -- Extra volume mounts for the dashboard container.
+  extraVolumeMounts: []
+  # -- Extra initContainers for the dashboard pod.
+  extraInitContainers: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  persistence:
+    # -- Backups volume for the dashboard (database dumps at /app/backups).
+    enabled: true
+    existingClaim: ""
+    size: 1Gi
+    storageClass: null
+    accessModes: [ReadWriteOnce]
+
+  resources: {}
+    # requests:
+    #   cpu: 100m
+    #   memory: 128Mi
+    # limits:
+    #   cpu: "1"
+    #   memory: 512Mi
+
+postgresql:
+  # -- Deploy the bundled CloudPirates PostgreSQL for the dashboard.
+  enabled: true
+  fullnameOverride: ""
+  nameOverride: ""
+  auth:
+    username: cliproxyapi
+    database: cliproxyapi
+    # -- Reference an existing Secret holding the Postgres passwords
+    # (key `postgres-password`, the subchart's passwordKey). When set, the
+    # chart-managed DSN reads its password from that Secret's `password`
+    # key; see dashboard.database.dsnSource.
+    existingSecret: ""
+  # -- PostgreSQL settings applied to the bundled subchart.
+  config:
+    postgresqlMaxConnections: 100
+    postgresqlSharedBuffers: 128MB
+    postgresqlEffectiveCacheSize: 384MB
+  image:
+    # -- Pin the bundled PostgreSQL image by digest.
+    tag: "18.0@sha256:6f3e42ad37decc037c508dd405f5941c6dfa7d21f21a7237a43bde9def1e295e"
+  service:
+    # -- Port of the bundled PostgreSQL Service; used for the compiled DSN.
+    port: 5432
+  persistence:
+    size: 8Gi
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+  resources: {}

@@ -1,0 +1,139 @@
+# cliproxyapi
+
+![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v8.0.1](https://img.shields.io/badge/AppVersion-v8.0.1-informational?style=flat-square)
+
+OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, its management dashboard, and a bundled PostgreSQL database.
+
+**Homepage:** <https://cliproxyapi.com>
+
+## Maintainers
+
+| Name | Email | URL |
+| ---- | ------ | --- |
+| cfi2017 | <info@swiss.dev> | <https://github.com/cfi2017> |
+
+## Source Code
+
+* <https://github.com/sumce/CLIProxyAPI>
+* <https://github.com/itsmylife44/cliproxyapi-dashboard>
+
+## Requirements
+
+Kubernetes: `>=1.26.0-0`
+
+| Repository | Name | Version |
+|------------|------|---------|
+| oci://registry-1.docker.io/cloudpirates | postgresql(postgres) | 0.11.5 |
+
+## Values
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| affinity | object | `{}` |  |
+| auth | object | `{"existingSecret":""}` | Existing Secret with pre-obtained OAuth credential files (one secret key per file, e.g. `google-xxx-account@gmail.com.json`). Files are copied into the auth volume at pod start by the auth-import init container. |
+| clusterDomain | string | `"cluster.local"` | Cluster domain used for in-cluster service URLs. |
+| config | string | `"auth-dir: /app/auths\nremote-management:\n  allow-remote: true\n"` | Raw CLIProxyAPI config. Do not put passwords in this ConfigMap; the management password is injected from a Secret (see managementSecret). |
+| dashboard.affinity | object | `{}` |  |
+| dashboard.apiUrl | string | `""` | Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated client configs (the LLM traffic always hits the gateway directly). |
+| dashboard.dashboardUrl | string | `""` | Public URL of the dashboard UI used in generated client configs. |
+| dashboard.database | object | `{"database":"cliproxyapi","dsnSource":"compiled","existingSecret":"","host":"","password":"","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). A `url` always wins. |
+| dashboard.database.dsnSource | string | `"compiled"` | How the `database-url` Secret key is produced: `compiled` (default): chart builds the DSN from the bundled subchart   (or from `host/port/username/password/database` below when the   subchart is disabled) into a chart-managed Secret. `existing`: read `database-url` from `existingSecret` below. `inline`: inject `url` below directly into the container env. |
+| dashboard.database.existingSecret | string | `""` | Existing Secret with a `database-url` key (dsnSource=existing). |
+| dashboard.database.host | string | `""` | Only used with dsnSource=compiled when the bundled PostgreSQL is disabled. |
+| dashboard.database.url | string | `""` | Full DSN (dsnSource=inline). Avoid in values files; prefer existing. |
+| dashboard.enabled | bool | `true` | Deploy the cliproxyapi-dashboard management UI. |
+| dashboard.envFrom | list | `[]` | Extra envFrom references for the dashboard container. |
+| dashboard.extraEnv | list | `[]` | Extra environment variables for the dashboard container. |
+| dashboard.extraInitContainers | list | `[]` | Extra initContainers for the dashboard pod. |
+| dashboard.extraVolumeMounts | list | `[]` | Extra volume mounts for the dashboard container. |
+| dashboard.extraVolumes | list | `[]` | Extra volumes for the dashboard pod. |
+| dashboard.image.pullPolicy | string | `"IfNotPresent"` |  |
+| dashboard.image.repository | string | `"ghcr.io/itsmylife44/cliproxyapi-dashboard/dashboard"` |  |
+| dashboard.image.tag | string | `"0.1.95"` |  |
+| dashboard.jwtSecret | object | `{"value":""}` | Explicit dashboard JWT signing key. If empty, a random 48-char key is generated on first install and reused across upgrades. |
+| dashboard.logLevel | string | `"info"` | Log level of the dashboard (pino: fatal/error/warn/info/debug/trace). |
+| dashboard.nodeSelector | object | `{}` |  |
+| dashboard.persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
+| dashboard.persistence.enabled | bool | `true` | Backups volume for the dashboard (database dumps at /app/backups). |
+| dashboard.persistence.existingClaim | string | `""` |  |
+| dashboard.persistence.size | string | `"1Gi"` |  |
+| dashboard.persistence.storageClass | string | `nil` |  |
+| dashboard.replicaCount | int | `1` |  |
+| dashboard.resources | object | `{}` |  |
+| dashboard.serviceAccount.annotations | object | `{}` |  |
+| dashboard.serviceAccount.automountServiceAccountToken | bool | `false` |  |
+| dashboard.serviceAccount.create | bool | `true` | Create a dedicated ServiceAccount for the dashboard pods. |
+| dashboard.serviceAccount.name | string | `""` |  |
+| dashboard.timezone | string | `"UTC"` | Timezone passed to the dashboard container. |
+| dashboard.tolerations | list | `[]` |  |
+| dashboard.updateStrategy | object | `{}` |  |
+| envFrom | list | `[]` | Extra envFrom references for the gateway container. |
+| extraArgs | list | `[]` | Extra CLI flags passed to the CLIProxyAPI process. |
+| extraContainers | list | `[]` | Extra containers for the gateway pod (e.g. exporters). |
+| extraEnv | list | `[]` | Extra environment variables for the gateway container. |
+| extraInitContainers | list | `[]` | Extra initContainers for the gateway pod. |
+| extraObjects | list | `[]` | Extra objects to deploy with the release (e.g. additional HTTPRoutes, NetworkPolicies). Each item is a manifest object; its fields may use Helm templates (rendered with tpl against the root context). |
+| extraVolumeMounts | list | `[]` | Extra volume mounts for the gateway container. |
+| extraVolumes | list | `[]` | Extra volumes for the gateway pod. |
+| fullnameOverride | string | `""` |  |
+| httpRoute.dashboard.enabled | bool | `false` | Route the dashboard UI on the same Gateway (typically /app subpath or a separate hostname). |
+| httpRoute.dashboard.hostnames | list | `[]` |  |
+| httpRoute.dashboard.parentRefs | list | `[]` |  |
+| httpRoute.enabled | bool | `false` |  |
+| httpRoute.extraRules | list | `[]` | Extra HTTPRoute rules appended after the default routes. |
+| httpRoute.hostnames | list | `[]` | HTTPRoute hostnames. |
+| httpRoute.parentRefs | list | `[]` | HTTPRoute parentRefs (Gateway). |
+| image.pullPolicy | string | `"IfNotPresent"` |  |
+| image.repository | string | `"eceasy/cli-proxy-api"` |  |
+| image.tag | string | `"v8.0.1"` |  |
+| imagePullSecrets | list | `[]` |  |
+| initContainer.image.pullPolicy | string | `"IfNotPresent"` |  |
+| initContainer.image.repository | string | `"busybox"` |  |
+| initContainer.image.tag | string | `"1.37"` |  |
+| initContainer.resources | object | `{}` |  |
+| managementSecret | object | `{"existingSecret":"","secretKey":"management-password","value":""}` | Reference an existing Secret holding the shared management password (recommended for GitOps; skips the ExternalSecret below). |
+| managementSecret.secretKey | string | `"management-password"` | Key holding the management password in the referenced Secret. |
+| managementSecret.value | string | `""` | Fallback (NOT recommended for production): inline password rendered into a chart-managed Secret. Generate via `openssl rand -base64 24`. |
+| managementSecretExternal | object | `{"deletionPolicy":"Retain","enabled":true,"kind":"SecretStore","refreshInterval":"1h","remoteRef":{"key":"proxy/cliproxyapi","property":"management-password"},"secretName":"","store":"my-store","storeManifest":{"cluster":false,"create":false,"spec":{}}}` | External Secrets Operator: reconcile the management password Secret from a SecretStore / ClusterSecretStore backend. The default store name is a placeholder: point `store` at your own (Cluster)SecretStore, create one via `storeManifest`, or disable this and set `managementSecret.existingSecret` instead. |
+| managementSecretExternal.deletionPolicy | string | `"Retain"` | Deletion policy of the generated Secret. |
+| managementSecretExternal.kind | string | `"SecretStore"` | SecretStore kind (`SecretStore` or `ClusterSecretStore`). |
+| managementSecretExternal.refreshInterval | string | `"1h"` | RefreshInterval of the ExternalSecret. |
+| managementSecretExternal.secretName | string | `""` | Optional name for the generated Secret; defaults to a chart-managed name. |
+| managementSecretExternal.store | string | `"my-store"` | Name of the (Cluster)SecretStore to read from. |
+| managementSecretExternal.storeManifest | object | `{"cluster":false,"create":false,"spec":{}}` | Create a (Cluster)SecretStore manifest from storeManifest.spec. |
+| managementSecretExternal.storeManifest.cluster | bool | `false` | Create a cluster-scoped ClusterSecretStore instead of SecretStore. |
+| managementSecretExternal.storeManifest.spec | object | `{}` | Spec of the store resource (provider, controller, retrySettings). |
+| nameOverride | string | `""` |  |
+| nodeSelector | object | `{}` |  |
+| persistence.accessModes[0] | string | `"ReadWriteMany"` |  |
+| persistence.enabled | bool | `true` | Store OAuth credentials and cooldown state on a persistent volume. |
+| persistence.existingClaim | string | `""` | Use an existing PersistentVolumeClaim instead of creating one. |
+| persistence.size | string | `"1Gi"` |  |
+| persistence.storageClass | string | `nil` |  |
+| postgresql.auth.database | string | `"cliproxyapi"` |  |
+| postgresql.auth.existingSecret | string | `""` | Reference an existing Secret holding the Postgres passwords (key `postgres-password`, the subchart's passwordKey). When set, the chart-managed DSN reads its password from that Secret's `password` key; see dashboard.database.dsnSource. |
+| postgresql.auth.username | string | `"cliproxyapi"` |  |
+| postgresql.config | object | `{"postgresqlEffectiveCacheSize":"384MB","postgresqlMaxConnections":100,"postgresqlSharedBuffers":"128MB"}` | PostgreSQL settings applied to the bundled subchart. |
+| postgresql.enabled | bool | `true` | Deploy the bundled CloudPirates PostgreSQL for the dashboard. |
+| postgresql.fullnameOverride | string | `""` |  |
+| postgresql.image.tag | string | `"18.0@sha256:6f3e42ad37decc037c508dd405f5941c6dfa7d21f21a7237a43bde9def1e295e"` | Pin the bundled PostgreSQL image by digest. |
+| postgresql.metrics.enabled | bool | `false` |  |
+| postgresql.metrics.serviceMonitor.enabled | bool | `false` |  |
+| postgresql.nameOverride | string | `""` |  |
+| postgresql.persistence.size | string | `"8Gi"` |  |
+| postgresql.resources | object | `{}` |  |
+| postgresql.service.port | int | `5432` | Port of the bundled PostgreSQL Service; used for the compiled DSN. |
+| replicas | int | `1` |  |
+| resources | object | `{}` |  |
+| service.ports | object | `{"dashboard":{"enabled":true,"port":3000,"targetPort":3000},"http":{"enabled":true,"port":8317,"targetPort":8317}}` | Map keyed by port name so single ports can be overridden or disabled with --set service.ports.<name>.enabled=false. |
+| service.sessionAffinity | string | `"None"` | Service session affinity for the gateway (None / ClientIP). |
+| service.type | string | `"ClusterIP"` |  |
+| serviceAccount.annotations | object | `{}` |  |
+| serviceAccount.automountServiceAccountToken | bool | `false` |  |
+| serviceAccount.create | bool | `true` | Create a dedicated ServiceAccount for the gateway pods. |
+| serviceAccount.name | string | `""` |  |
+| tolerations | list | `[]` |  |
+| updateStrategy | object | `{}` |  |
+
+----------------------------------------------
+Autogenerated from chart metadata using [helm-docs v1.15.0](https://github.com/norwoodj/helm-docs/releases/v1.15.0)

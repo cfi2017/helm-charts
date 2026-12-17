@@ -1,0 +1,35 @@
+{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "cliproxyapi.fullname" . }}-auth
+  labels:
+    {{- include "cliproxyapi.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.persistence.accessModes | nindent 4 }}
+  {{- if ne .Values.persistence.storageClass nil }}
+  storageClassName: {{ .Values.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.size }}
+{{- end }}
+{{- if and .Values.dashboard.enabled .Values.dashboard.persistence.enabled (not .Values.dashboard.persistence.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "cliproxyapi.fullname" . }}-dashboard-backups
+  labels:
+    {{- include "cliproxyapi.dashboardLabels" . | nindent 4 }}
+spec:
+  accessModes:
+    {{- toYaml .Values.dashboard.persistence.accessModes | nindent 4 }}
+  {{- if ne .Values.dashboard.persistence.storageClass nil }}
+  storageClassName: {{ .Values.dashboard.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.dashboard.persistence.size }}
+{{- end }}

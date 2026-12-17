@@ -1,0 +1,32 @@
+annotations:
+  artifacthub.io/links: |-
+    - name: support
+      url: https://cfi2017.github.io/helm-charts
+apiVersion: v2
+name: cliproxyapi
+description: OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, its management dashboard, and a bundled PostgreSQL database.
+type: application
+version: 0.1.0
+appVersion: "v8.0.1"
+kubeVersion: ">=1.26.0-0"
+home: https://cliproxyapi.com
+icon: https://cliproxyapi.com/favicon.ico
+keywords:
+  - cli
+  - llm
+  - proxy
+  - openai
+  - gateway
+maintainers:
+  - name: cfi2017
+    email: info@swiss.dev
+    url: https://github.com/cfi2017
+sources:
+  - https://github.com/sumce/CLIProxyAPI
+  - https://github.com/itsmylife44/cliproxyapi-dashboard
+dependencies:
+  - name: postgres
+    alias: postgresql
+    version: "0.11.5"
+    repository: oci://registry-1.docker.io/cloudpirates
+    condition: postgresql.enabled

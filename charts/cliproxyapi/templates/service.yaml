@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cliproxyapi.fullname" . }}
+  labels:
+    {{- include "cliproxyapi.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  sessionAffinity: {{ .Values.service.sessionAffinity }}
+  ports:
+    {{- range $name, $port := .Values.service.ports }}
+    {{- if $port.enabled }}
+    - name: {{ $name }}
+      port: {{ $port.port }}
+      targetPort: {{ $port.targetPort }}
+    {{- end }}
+    {{- end }}
+  selector:
+    {{- include "cliproxyapi.selectorLabels" . | nindent 4 }}

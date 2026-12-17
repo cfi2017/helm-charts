@@ -1,0 +1,44 @@
+suite: gateway services and service accounts
+templates:
+  - service.yaml
+  - service-headless.yaml
+  - serviceaccount.yaml
+tests:
+  - it: exposes enabled service ports only
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.ports
+          value:
+            - name: dashboard
+              port: 3000
+              targetPort: 3000
+            - name: http
+              port: 8317
+              targetPort: 8317
+      - equal:
+          path: spec.sessionAffinity
+          value: None
+  - it: honors a single-port disable
+    set:
+      service.ports.dashboard.enabled: false
+    template: service.yaml
+    asserts:
+      - notContains:
+          path: spec.ports
+          content:
+            name: dashboard
+            port: 3000
+            targetPort: 3000
+  - it: creates the headless service
+    template: service-headless.yaml
+    asserts:
+      - equal:
+          path: spec.clusterIP
+          value: None
+  - it: creates a dedicated service account without token automount
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: automountServiceAccountToken
+          value: false

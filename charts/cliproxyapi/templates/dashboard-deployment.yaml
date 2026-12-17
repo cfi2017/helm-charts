@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cliproxyapi.fullname" . }}-dashboard
+  labels:
+    {{- include "cliproxyapi.dashboardLabels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.dashboard.replicaCount }}
+  {{- with .Values.dashboard.updateStrategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "cliproxyapi.dashboardSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      labels:
+        {{- include "cliproxyapi.dashboardSelectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "cliproxyapi.dashboardServiceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.dashboard.serviceAccount.automountServiceAccountToken }}
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        {{- if and .Values.dashboard.enabled .Values.postgresql.enabled }}
+        - name: wait-for-postgres
+          image: "{{ .Values.initContainer.image.repository }}:{{ .Values.initContainer.image.tag }}"
+          imagePullPolicy: {{ .Values.initContainer.image.pullPolicy }}
+          {{- with .Values.initContainer.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: PGHOST
+              value: {{ include "cliproxyapi.pgHost" . }}
+            - name: PGPORT
+              value: {{ .Values.postgresql.service.port | quote }}
+            - name: PGUSER
+              value: {{ .Values.postgresql.auth.username }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cliproxyapi.dbSecretName" . }}
+                  key: password
+          command: [sh, -c]
+          args:
+            - |
+              until pg_isready -h "$PGHOST" -p "$PGPORT" -U "$PGUSER"; do
+                echo "waiting for postgres at $PGHOST:$PGPORT" >&2
+                sleep 2
+              done
+              echo "postgres is ready"
+        {{- end }}
+        {{- with .Values.dashboard.extraInitContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: dashboard
+          image: "{{ .Values.dashboard.image.repository }}:{{ .Values.dashboard.image.tag }}"
+          imagePullPolicy: {{ .Values.dashboard.image.pullPolicy }}
+          ports:
+            - name: dashboard
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: TZ
+              value: {{ .Values.dashboard.timezone | quote }}
+            {{- if eq .Values.dashboard.database.dsnSource "inline" }}
+            - name: DATABASE_URL
+              value: {{ .Values.dashboard.database.url | quote }}
+            {{- else }}
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cliproxyapi.dbSecretName" . }}
+                  key: database-url
+            {{- end }}
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cliproxyapi.dashboardSecretName" . }}
+                  key: jwt-secret
+            - name: MANAGEMENT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cliproxyapi.managementSecretName" . }}
+                  key: {{ .Values.managementSecret.secretKey }}
+            - name: CLIPROXYAPI_MANAGEMENT_URL
+              value: {{ include "cliproxyapi.managementUrl" . }}
+            - name: LOG_LEVEL
+              value: {{ .Values.dashboard.logLevel | quote }}
+            {{- if .Values.dashboard.dashboardUrl }}
+            - name: DASHBOARD_URL
+              value: {{ .Values.dashboard.dashboardUrl | quote }}
+            {{- end }}
+            {{- if .Values.dashboard.apiUrl }}
+            - name: API_URL
+              value: {{ .Values.dashboard.apiUrl | quote }}
+            {{- end }}
+            {{- with .Values.dashboard.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.dashboard.envFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: dashboard
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: dashboard
+            periodSeconds: 20
+            failureThreshold: 3
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: dashboard
+            failureThreshold: 30
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.dashboard.resources | nindent 12 }}
+          volumeMounts:
+            - name: backups
+              mountPath: /app/backups
+      volumes:
+        - name: backups
+          {{- if .Values.dashboard.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-dashboard-backups" (include "cliproxyapi.fullname" .)) .Values.dashboard.persistence.existingClaim }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.dashboard.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.dashboard.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.dashboard.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
