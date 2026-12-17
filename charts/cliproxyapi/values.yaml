@@ -102,6 +102,8 @@ service:
 
 persistence:
   # -- Store OAuth credentials and cooldown state on a persistent volume.
+  # The gateway mounts a single shared claim; keep replicas at 1 unless the
+  # volume supports multi-writer access.
   enabled: true
   # -- Use an existing PersistentVolumeClaim instead of creating one.
   existingClaim: ""

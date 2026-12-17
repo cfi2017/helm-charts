@@ -104,7 +104,7 @@ Kubernetes: `>=1.26.0-0`
 | nameOverride | string | `""` |  |
 | nodeSelector | object | `{}` |  |
 | persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
-| persistence.enabled | bool | `true` | Store OAuth credentials and cooldown state on a persistent volume. |
+| persistence.enabled | bool | `true` | Store OAuth credentials and cooldown state on a persistent volume. The gateway mounts a single shared claim; keep replicas at 1 unless the volume supports multi-writer access. |
 | persistence.existingClaim | string | `""` | Use an existing PersistentVolumeClaim instead of creating one. |
 | persistence.size | string | `"1Gi"` |  |
 | persistence.storageClass | string | `nil` |  |
