@@ -46,6 +46,43 @@ entries:
           url: https://cfi2017.github.io/helm-charts
     apiVersion: v2
     appVersion: v8.0.1
+    created: "2026-12-18T19:02:36.236918761Z"
+    dependencies:
+    - alias: postgresql
+      condition: postgresql.enabled
+      name: postgres
+      repository: oci://registry-1.docker.io/cloudpirates
+      version: 0.11.5
+    description: OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential
+      management, its management dashboard, and a bundled PostgreSQL database.
+    digest: 626e343978a3c9af0e691f49d8e47222c195393250a16f2c5d4ff2e9bc525ed0
+    home: https://cliproxyapi.com
+    icon: https://cliproxyapi.com/favicon.ico
+    keywords:
+    - cli
+    - llm
+    - proxy
+    - openai
+    - gateway
+    kubeVersion: '>=1.26.0-0'
+    maintainers:
+    - email: info@swiss.dev
+      name: cfi2017
+      url: https://github.com/cfi2017
+    name: cliproxyapi
+    sources:
+    - https://github.com/sumce/CLIProxyAPI
+    - https://github.com/itsmylife44/cliproxyapi-dashboard
+    type: application
+    urls:
+    - https://github.com/cfi2017/helm-charts/releases/download/cliproxyapi-0.1.1/cliproxyapi-0.1.1.tgz
+    version: 0.1.1
+  - annotations:
+      artifacthub.io/links: |-
+        - name: support
+          url: https://cfi2017.github.io/helm-charts
+    apiVersion: v2
+    appVersion: v8.0.1
     created: "2026-12-17T21:37:05.328633713Z"
     dependencies:
     - alias: postgresql
@@ -927,4 +964,4 @@ entries:
     urls:
     - https://github.com/cfi2017/helm-charts/releases/download/stalwart-0.1.0/stalwart-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-17T21:37:05.574055833Z"
+generated: "2026-12-18T19:02:36.236938997Z"
