@@ -49,8 +49,9 @@ helm install proxy ./charts/cliproxyapi \
   --set managementSecret.existingSecret=proxy-mgmt
 ```
 
-The dashboard's `JWT_SECRET` (>= 32 chars) is generated on first install and
-reused across upgrades, or set `dashboard.jwtSecret.value`.
+The dashboard needs a JWT signing key of at least 32 characters. Set
+`dashboard.jwtSecret.existingSecret` for GitOps, or use a chart-managed key
+with an optional `dashboard.jwtSecret.value`.
 
 ## OAuth credentials (gateway auth-dir)
 
@@ -103,7 +104,7 @@ until the database accepts connections.
 Bring your own database with `postgresql.enabled=false` and
 `dashboard.database.dsnSource=compiled` (the chart renders the DSN from
 `host/port/username/password/database` into `<release>-db`),
-`dsnSource=existing` (reads `database-url` from your Secret; set `host`
+`dsnSource=existing` (reads `dsnKey`, defaulting to `database-url`. Set `host`
 too so the init container can wait for the database), or `dsnSource=inline`
 (the DSN is injected directly into the container env; no init container).
 The dashboard runs its own Prisma migrations at
@@ -121,3 +122,15 @@ ClientIP` helps provider-sticky sessions if you run more than one.
 The dashboard is scheduled with the upstream compose hints in mind (~128 Mi
 requests, ~512 Mi limit). Unset `resources` (default `{}`) lets your
 limit ranges apply instead.
+
+## External dashboard credentials
+
+For Argo CD, set `dashboard.jwtSecret.existingSecret` to the name of a
+Secret containing `jwt-secret`. The chart references that key directly
+and omits the generated signing Secret. Preserve the current key when
+migrating an existing installation to keep signed sessions valid.
+
+For a CloudNativePG application Secret, set `postgresql.enabled=false` and
+configure `dashboard.database` with `dsnSource: existing`, the application
+Secret name in `existingSecret`, `dsnKey: uri`, `passwordKey: password`,
+the database owner in `username` and the read-write service in `host`.

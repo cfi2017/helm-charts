@@ -38,7 +38,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 
 {{/* Name of the Secret holding the dashboard JWT signing key. */}}
 {{- define "cliproxyapi.dashboardSecretName" -}}
-{{- printf "%s-dashboard" (include "cliproxyapi.fullname" .) -}}
+{{- default (printf "%s-dashboard" (include "cliproxyapi.fullname" .)) .Values.dashboard.jwtSecret.existingSecret -}}
 {{- end -}}
 
 {{/* Management base URL of the gateway as seen from inside the cluster. */}}

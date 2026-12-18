@@ -1,6 +1,6 @@
 # cliproxyapi
 
-![Version: 0.1.0](https://img.shields.io/badge/Version-0.1.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v8.0.1](https://img.shields.io/badge/AppVersion-v8.0.1-informational?style=flat-square)
+![Version: 0.1.1](https://img.shields.io/badge/Version-0.1.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v8.0.1](https://img.shields.io/badge/AppVersion-v8.0.1-informational?style=flat-square)
 
 OpenAI-compatible LLM gateway (CLIProxyAPI) with OAuth credential management, its management dashboard, and a bundled PostgreSQL database.
 
@@ -33,10 +33,11 @@ Kubernetes: `>=1.26.0-0`
 | dashboard.affinity | object | `{}` |  |
 | dashboard.apiUrl | string | `""` | Public URL of the CLIProxyAPI OpenAI-compatible API embedded in generated client configs (the LLM traffic always hits the gateway directly). |
 | dashboard.dashboardUrl | string | `""` | Public URL of the dashboard UI used in generated client configs. |
-| dashboard.database | object | `{"database":"cliproxyapi","dsnSource":"bundled","existingSecret":"","host":"","password":"","passwordKey":"postgres-password","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). |
+| dashboard.database | object | `{"database":"cliproxyapi","dsnKey":"database-url","dsnSource":"bundled","existingSecret":"","host":"","password":"","passwordKey":"postgres-password","port":5432,"url":"","username":"cliproxyapi"}` | External PostgreSQL for the dashboard (use when postgresql.enabled=false or when the credentials live in your own Secret). |
 | dashboard.database.database | string | `"cliproxyapi"` | Postgres database name; only used with dsnSource=compiled. |
-| dashboard.database.dsnSource | string | `"bundled"` | How the dashboard gets its DSN: `bundled` (default): read it from the bundled PostgreSQL subchart own   Secret (key `uri`) - no duplicate secret, no password drift. `compiled`: chart builds the DSN from host/port/username/password/   database below into a chart-managed Secret. `existing`: read the DSN from key `database-url` of `existingSecret`   below; also set `host` so the init container can wait for it. `inline`: inject `url` below directly into the container env. |
-| dashboard.database.existingSecret | string | `""` | Existing Secret with a `database-url` key (dsnSource=existing). |
+| dashboard.database.dsnKey | string | `"database-url"` | DSN key for dsnSource=existing. Use uri for a CloudNativePG application Secret. |
+| dashboard.database.dsnSource | string | `"bundled"` | How the dashboard gets its DSN: `bundled` (default): read it from the bundled PostgreSQL subchart own   Secret (key `uri`) - no duplicate secret, no password drift. `compiled`: chart builds the DSN from host/port/username/password/   database below into a chart-managed Secret. `existing`: read the DSN from `dsnKey` of `existingSecret`   below; also set `host` so the init container can wait for it. `inline`: inject `url` below directly into the container env. |
+| dashboard.database.existingSecret | string | `""` | Existing Secret with a DSN and password (dsnSource=existing). |
 | dashboard.database.host | string | `""` | Postgres host for the wait-for-postgres init container and the compiled DSN (used with dsnSource=compiled and dsnSource=existing). |
 | dashboard.database.password | string | `""` | Postgres password; only used with dsnSource=compiled. |
 | dashboard.database.passwordKey | string | `"postgres-password"` | Secret key holding the Postgres password for the wait-for-postgres init container (bundled reads the subchart Secret, compiled reads the chart-managed one; with dsnSource=existing this key must exist in existingSecret). |
@@ -52,7 +53,8 @@ Kubernetes: `>=1.26.0-0`
 | dashboard.image.pullPolicy | string | `"IfNotPresent"` |  |
 | dashboard.image.repository | string | `"ghcr.io/itsmylife44/cliproxyapi-dashboard/dashboard"` |  |
 | dashboard.image.tag | string | `"0.1.95"` |  |
-| dashboard.jwtSecret | object | `{"value":""}` | Explicit dashboard JWT signing key. If empty, a random 48-char key is generated on first install and reused across upgrades. |
+| dashboard.jwtSecret | object | `{"existingSecret":"","value":""}` | Dashboard JWT signing key. Helm generates a key if both settings are empty. |
+| dashboard.jwtSecret.existingSecret | string | `""` | Use the jwt-secret key in this Secret and skip chart-managed JWT creation. Takes precedence over value. |
 | dashboard.logLevel | string | `"info"` | Log level of the dashboard (pino: fatal/error/warn/info/debug/trace). |
 | dashboard.nodeSelector | object | `{}` |  |
 | dashboard.persistence.accessModes[0] | string | `"ReadWriteOnce"` |  |
