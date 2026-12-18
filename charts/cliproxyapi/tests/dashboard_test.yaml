@@ -173,3 +173,52 @@ tests:
           path: spec.parentRefs[0].name
           value: public
         documentIndex: 1
+  - it: skips JWT Secret creation when using an existing Secret
+    template: dashboard-secret.yaml
+    set:
+      dashboard.jwtSecret.existingSecret: external-dashboard
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: consumes external signing material and a CloudNativePG application Secret
+    template: dashboard-deployment.yaml
+    set:
+      postgresql.enabled: false
+      dashboard.jwtSecret.existingSecret: external-dashboard
+      dashboard.database.dsnSource: existing
+      dashboard.database.existingSecret: database-app
+      dashboard.database.dsnKey: uri
+      dashboard.database.passwordKey: password
+      dashboard.database.host: database-rw
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: external-dashboard
+                key: jwt-secret
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: database-app
+                key: uri
+  - it: retains the default external DSN key
+    template: dashboard-deployment.yaml
+    set:
+      dashboard.database.dsnSource: existing
+      dashboard.database.existingSecret: external-db
+      dashboard.database.host: postgres
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DATABASE_URL
+            valueFrom:
+              secretKeyRef:
+                name: external-db
+                key: database-url

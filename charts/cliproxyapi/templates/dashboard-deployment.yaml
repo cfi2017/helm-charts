@@ -125,7 +125,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "cliproxyapi.dbSecretName" . }}
-                  key: {{ if eq .Values.dashboard.database.dsnSource "bundled" }}uri{{ else }}database-url{{ end }}
+                  key: {{ if eq $dsn.dsnSource "bundled" }}uri{{ else if eq $dsn.dsnSource "existing" }}{{ $dsn.dsnKey | default "database-url" | quote }}{{ else }}database-url{{ end }}
             {{- end }}
             - name: JWT_SECRET
               valueFrom:

@@ -195,9 +195,10 @@ dashboard:
   # -- Log level of the dashboard (pino: fatal/error/warn/info/debug/trace).
   logLevel: info
 
-  # -- Explicit dashboard JWT signing key. If empty, a random 48-char key is
-  # generated on first install and reused across upgrades.
+  # -- Dashboard JWT signing key. Helm generates a key if both settings are empty.
   jwtSecret:
+    # -- Use the jwt-secret key in this Secret and skip chart-managed JWT creation. Takes precedence over value.
+    existingSecret: ""
     value: ""
 
   # -- Extra environment variables for the dashboard container.
@@ -213,12 +214,14 @@ dashboard:
     #   Secret (key `uri`) - no duplicate secret, no password drift.
     # `compiled`: chart builds the DSN from host/port/username/password/
     #   database below into a chart-managed Secret.
-    # `existing`: read the DSN from key `database-url` of `existingSecret`
+    # `existing`: read the DSN from `dsnKey` of `existingSecret`
     #   below; also set `host` so the init container can wait for it.
     # `inline`: inject `url` below directly into the container env.
     dsnSource: bundled
-    # -- Existing Secret with a `database-url` key (dsnSource=existing).
+    # -- Existing Secret with a DSN and password (dsnSource=existing).
     existingSecret: ""
+    # -- DSN key for dsnSource=existing. Use uri for a CloudNativePG application Secret.
+    dsnKey: database-url
     # -- Full DSN (dsnSource=inline). Avoid in values files; prefer existing.
     url: ""
     # -- Secret key holding the Postgres password for the wait-for-postgres
