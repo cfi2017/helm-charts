@@ -52,6 +52,10 @@ spec:
       {{- if and .Values.dashboard.enabled $initReady }}
       initContainers:
         - name: wait-for-postgres
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           image: "{{ .Values.initContainer.image.repository }}:{{ .Values.initContainer.image.tag }}"
           imagePullPolicy: {{ .Values.initContainer.image.pullPolicy }}
           {{- with .Values.initContainer.resources }}
@@ -107,6 +111,10 @@ spec:
         {{- end }}
       containers:
         - name: dashboard
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           image: "{{ .Values.dashboard.image.repository }}:{{ .Values.dashboard.image.tag }}"
           imagePullPolicy: {{ .Values.dashboard.image.pullPolicy }}
           ports:
